@@ -463,9 +463,15 @@ class IrAttachment(models.Model):
         storage = self.env.context.get("storage_location") or self._storage()
         fs = self._get_fs_storage_for_code(storage)
         path = self._get_fs_path(storage, bin_data)
-        dirname = os.path.dirname(path)
-        if not fs.exists(dirname):
-            fs.makedirs(dirname)
+        # Object stores have no directories: the write creates the full key,
+        # so the exists/makedirs round trips are pure overhead there.
+        protocol = getattr(getattr(fs, "fs", fs), "protocol", ())
+        if isinstance(protocol, str):
+            protocol = (protocol,)
+        if "s3" not in protocol:
+            dirname = os.path.dirname(path)
+            if not fs.exists(dirname):
+                fs.makedirs(dirname)
         fname = f"{storage}://{path}"
         kwargs = self._storage_write_option(fs)
         with fs.open(path, "wb", **kwargs) as f:
