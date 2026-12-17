@@ -408,7 +408,17 @@ class IrAttachment(models.Model):
     def _file_write(self, bin_data, checksum):
         location = self.env.context.get("storage_location") or self._storage()
         if location in self._get_storage_codes():
-            filename = self._storage_file_write(bin_data)
+            # Odoo writes the file after the attachment values are computed, so
+            # the mimetype is no longer in the context: read it from the
+            # attachment holding this checksum, for storages that tag the object.
+            mimetype = self.env.context.get("mimetype")
+            if not mimetype:
+                mimetype = self.sudo().search(
+                    [("checksum", "=", checksum)], limit=1
+                ).mimetype
+            filename = self.with_context(mimetype=mimetype)._storage_file_write(
+                bin_data
+            )
         else:
             filename = super()._file_write(bin_data, checksum)
         return filename

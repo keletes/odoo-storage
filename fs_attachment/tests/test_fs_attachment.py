@@ -742,3 +742,8 @@ class TestFSAttachment(TestFSAttachmentCommon):
                 ir_binary._get_fs_attachment_for_field(parent, "thumbnail"), thumbnail
             )
         self.assertEqual(ir_binary._get_fs_attachment_for_field(parent, "raw"), parent)
+
+    def test_write_option_empty_without_s3(self):
+        """Non-S3 storages get no extra open kwarg, mimetype or not."""
+        att = self.ir_attachment_model.with_context(mimetype="image/png")
+        self.assertEqual(att._storage_write_option(mock.Mock(spec=[])), {})
